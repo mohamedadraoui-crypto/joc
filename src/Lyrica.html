@@ -1,0 +1,269 @@
+<!doctype html> <!-- Indica que el document és HTML5 -->
+<title>La Masmorra de Valdrok</title> <!-- Títol de la pestanya del navegador -->
+<link rel="stylesheet" href="Lyrica.css"> <!-- Carrega l'arxiu CSS amb els estils -->
+
+<div id="stage"> <!-- Contenidor principal del joc -->
+  <h1>La Masmorra de Valdrok</h1> <!-- Títol del joc -->
+  <img src="" width="400" height="200"> <!-- Imatge de la sala actual -->
+  <p id="output"></p> <!-- Aquí es mostrarà el text del joc -->
+  <input id="input" type="text" placeholder="Introdueix la teva acció...">
+  <!-- Camp on el jugador escriu les accions -->
+
+  <button>entrar</button> <!-- Botó per enviar l'acció -->
+  <button id="btnSortir" onclick="window.location.reload()" style="display:none; margin-top:10px; width:100%; background:#2a0a00;
+  border:1px solid #c8a030; color:#c8a030; padding:10px; cursor:pointer; font-family:Georgia;">
+    <!-- Botó per tornar a començar el joc -->
+
+    TORNAR A JUGAR
+  </button>
+</div>
+<script>
+
+  // ARRAY DEL MAPA (25 sales)
+  var map = [];
+  map[0] = "Entrada de la masmorra. Pedres humides i foscor per tot arreu.";
+  map[1] = "Sala del tresor. Un cofre envellit reposa al centre.";
+  map[2] = "Corredor fosc. Ombres es mouen a les parets.";
+  map[3] = "Cambra del drac. Una bèstia enorme bloqueja el camí.";
+  map[4] = "Sortida. La llum del dia et crida des de l'exterior.";
+  map[5] = "Presó. Reixes rovellades i cadenes per terra.";
+  map[6] = "Riu subterrani. L'aigua negra flueix lentament.";
+  map[7] = "Sala d'armes. Armadures trencades decoren les parets.";
+  map[8] = "Cabana del guardià. Un ancià misteriós seu prop del foc.";
+  map[9] = "Cripta. Estàtues de pedra t'observen en silenci.";
+  map[10] = "Galeria. Pintures antigues narren batalles oblidades.";
+  map[11] = "Laboratori. Ampolles de verí i llibres de màgia per tot arreu.";
+  map[12] = "Plaça central. El cor de la masmorra de Valdrok.";
+  map[13] = "Túnel estret. Has d'ajupir-te per passar.";
+  map[14] = "Sala d'endevinalles. Inscripcions gravades a la pedra.";
+  map[15] = "Cova dels ratpenats. Un monstre enorme et barra el pas!";
+  map[16] = "Magatzem. Caixes buides i pols acumulada.";
+  map[17] = "Sala inundada. L'aigua t'arriba als genolls.";
+  map[18] = "Torre de guaita. Pots veure tota la masmorra des d'aquí.";
+  map[19] = "Capella maleïda. Un altar fosc centelleig tènuament.";
+  map[20] = "Camí del bosc. Els arbres comencen a aparèixer.";
+  map[21] = "Llac subterrani. Una barca vella espera a la vora.";
+  map[22] = "Sala del ritual. Símbols estranys marquen el terra.";
+  map[23] = "Passadís dels miralls. El teu reflex sembla moure's sol.";
+  map[24] = "Cambra final. Un portal brillant t'espera.";
+
+  // ARRAY AMB LES IMATGES DE CADA SALA
+  var images = [];
+  images[0] = "entrada.png";
+  images[1] = "tresor.png";
+  images[2] = "corredor.png";
+  images[3] = "drac.png";
+  images[4] = "sortida.png";
+  images[5] = "preso.png";
+  images[6] = "riu.png";
+  images[7] = "armes.png";
+  images[8] = "cabana.png";
+  images[9] = "cripta.png";
+  images[10] = "galeria.png";
+  images[11] = "laboratori.png";
+  images[12] = "placa.png";
+  images[13] = "tunel.png";
+  images[14] = "endevinalles.png";
+  images[15] = "cova.png";
+  images[16] = "magatzem.png";
+  images[17] = "inundada.png";
+  images[18] = "torre.png";
+  images[19] = "capella.png";
+  images[20] = "bosc.png";
+  images[21] = "llac.png";
+  images[22] = "ritual.png";
+  images[23] = "miralls.png";
+  images[24] = "final.png";
+
+  // OBJECTES DEL JOC
+  var items = ["clau"]; // objectes existents
+  var itemLocations = [6]; // on es troben
+  var itemsIknow = ["espasa", "torxa", "clau"]; // objectes que el joc reconeix
+  var item = ""; // objecte detectat en l'ordre
+  var backpack = []; // motxilla del jugador
+  var mapLocation = 12; // posició inicial del jugador (centre del mapa)
+  var playersInput = ""; // text que escriu el jugador
+  var gameMessage = ""; // missatge que mostrarà el joc
+  var monsterDead = false; // estat del monstre
+
+  // ACCIONS QUE EL JOC ENTÉN
+  var actionsIKnow = ["nord", "sud", "oest", "est", "agafar", "usar", "matar", "deixar", "ajuda"];
+  var action = ""; // acció detectada
+
+  // CONNEXIÓ AMB ELEMENTS HTML
+  var output = document.querySelector("#output"); // zona de text
+  var input = document.querySelector("#input"); // camp d'escriptura
+  var button = document.querySelector("button"); // botó entrar
+  var image = document.querySelector("img"); // imatge de la sala
+  var btnSortir = document.querySelector("#btnSortir"); // botó reiniciar
+
+  button.style.cursor = "pointer"; // canvia el cursor del ratolí
+
+  // EVENT DEL BOTÓ
+  button.addEventListener("click", clickHandler, false);
+
+  // PERMET PRÉMER ENTER
+  window.addEventListener("keydown", keydownHandler, false);
+
+  function keydownHandler(e) {
+    if (e.key === "Enter") playGame(); // si es prem Enter es juga
+  }
+
+  function clickHandler() {
+    playGame(); // si es prem el botó també es juga
+  }
+
+  // MOTOR PRINCIPAL DEL JOC
+  function playGame() {
+
+    playersInput = input.value.toLowerCase(); // guarda el text en minúscules
+    input.value = ""; // neteja el camp
+    gameMessage = "";
+    action = "";
+    item = "";
+
+    // BUSCA L'ACCIÓ ESCRITA
+    for (var i = 0; i < actionsIKnow.length; i++) {
+      if (playersInput.indexOf(actionsIKnow[i]) !== -1) {
+        action = actionsIKnow[i];
+        break;
+      }
+    }
+
+    // BUSCA L'OBJECTE ESCRIT
+    for (var i = 0; i < itemsIknow.length; i++) {
+      if (playersInput.indexOf(itemsIknow[i]) !== -1) {
+        item = itemsIknow[i];
+        break;
+      }
+    }
+
+    // EXECUTA L'ACCIÓ
+    switch (action) {
+      case "nord":
+        if (mapLocation >= 5) mapLocation -= 5; // mou amunt
+        else gameMessage = "Estàs al límit nord de la masmorra.";
+        break;
+
+      case "sud":
+        if (mapLocation <= 19) mapLocation += 5; // mou avall
+        else gameMessage = "Estàs al límit sud de la masmorra.";
+        break;
+
+      case "est":
+        if (mapLocation % 5 != 4) mapLocation += 1; // mou dreta
+        else gameMessage = "Estàs al límit est de la masmorra.";
+        break;
+
+      case "oest":
+        if (mapLocation % 5 != 0) mapLocation -= 1; // mou esquerra
+        else gameMessage = "Estàs al límit oest de la masmorra.";
+        break;
+
+      case "agafar":
+        takeItem(); // funció agafar objecte
+        break;
+
+      case "deixar":
+        dropItem(); // funció deixar objecte
+        break;
+
+      case "usar":
+        useItem(); // funció usar objecte
+        break;
+      case "matar":
+        killEnemy(); // funció combat
+        break;
+
+      case "ajuda":
+        gameMessage = "Accions: nord, est, sud, oest, agafar, usar, matar, deixar.";
+        break;
+
+      default:
+        gameMessage = "No entenc això.";
+    }
+    render(); // actualitza la pantalla
+  }
+
+  // AGAFAR OBJECTE
+  function takeItem() {
+    var idx = items.indexOf(item); // busca l'objecte
+    if (idx !== -1 && itemLocations[idx] === mapLocation) {
+      backpack.push(item); // posa objecte a la motxilla
+      items.splice(idx, 1); // l'elimina del mapa
+      itemLocations.splice(idx, 1);
+      gameMessage = "Has agafat: " + item;
+    } else {
+      gameMessage = "No pots agafar això aquí.";
+    }
+  }
+  // DEIXAR OBJECTE
+  function dropItem() {
+    var idx = backpack.indexOf(item);
+    if (idx !== -1) {
+      items.push(backpack[idx]); // torna al mapa
+      itemLocations.push(mapLocation);
+      backpack.splice(idx, 1);
+      gameMessage = "Has deixat: " + item;
+    }
+  }
+  // USAR OBJECTE
+  function useItem() {
+    var idx = backpack.indexOf(item);
+    if (idx === -1) {
+      gameMessage = "No ho portes.";
+      return;
+    }
+    switch (item) {
+      case "clau":
+        if (mapLocation === 1) {
+          gameMessage = "Obres el cofre i trobes una torxa!";
+          items.push("torxa");
+          itemLocations.push(1);
+        }
+        break;
+      case "torxa":
+        if (mapLocation === 8) {
+          gameMessage = "L'ancià et dona una espasa!";
+          items.push("espasa");
+          itemLocations.push(8);
+        }
+        break;
+      case "espasa":
+        if (mapLocation === 3) {
+          killEnemy(); // combat amb el drac
+        }
+        break;
+    }
+  }
+  // COMBAT
+  function killEnemy() {
+    if (mapLocation === 3) {
+      if (backpack.indexOf("espasa") !== -1) {
+        gameMessage = "Has matat el drac!";
+        map[3] = "El drac és mort.";
+        input.disabled = true; // bloqueja el joc
+        btnSortir.style.display = "block"; // mostra reinici
+      }
+    }
+  }
+  // MOSTRAR INFORMACIÓ A LA PANTALLA
+  function render() {
+    output.innerHTML = map[mapLocation]; // mostra descripció sala
+    image.src = "images/imagenes/" + images[mapLocation]; // mostra imatge
+
+    // MOSTRA OBJECTES A TERRA
+    for (var i = 0; i < itemLocations.length; i++) {
+      if (mapLocation === itemLocations[i]) {
+        output.innerHTML += "<br>Veus un/a <strong>" + items[i] + "</strong>";
+      }
+    }
+    // MOSTRA MOTXILLA
+    if (backpack.length > 0) {
+      output.innerHTML += "<br>Motxilla: " + backpack.join(", ");
+    }
+    // MOSTRA MISSATGE
+    output.innerHTML += "<br><em>" + gameMessage + "</em>";
+  }
+  render(); // inicia el joc
+</script>
